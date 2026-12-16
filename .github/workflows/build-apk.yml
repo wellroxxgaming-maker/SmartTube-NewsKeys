@@ -1,0 +1,49 @@
+name: Build SmartTube Mod APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+env:
+  UPSTREAM_REF: eba7645ddb2b1ffe06510ad73ff06593da30abf3
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mod files
+        uses: actions/checkout@v4
+
+      - name: Checkout SmartTube source
+        uses: actions/checkout@v4
+        with:
+          repository: yuliskov/SmartTube
+          ref: ${{ env.UPSTREAM_REF }}
+          submodules: recursive
+          path: upstream
+
+      - name: Apply mod files
+        run: |
+          unzip -o SmartTube-Mod-Overlay.zip -d modtmp
+          cp -r modtmp/mod/. upstream/
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Build APK
+        working-directory: upstream
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleStbetaDebug --stacktrace
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SmartTube-Mod-APK
+          path: upstream/smarttubetv/build/outputs/apk/stbeta/debug/*.apk
+          if-no-files-found: error
